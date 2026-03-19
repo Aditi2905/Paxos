@@ -1,0 +1,7 @@
+/build/
+CMakeFiles/
+CMakeCache.txt
+*.cmake
+Makefile
+*.o
+*.out
