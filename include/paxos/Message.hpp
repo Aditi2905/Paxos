@@ -12,9 +12,9 @@ struct Prepare {
  
 template<typename V>
 struct Promise {
-    BallotNumber             ballot;   // the ballot being promised
-    NodeId                   from;     // acceptor's node id
-    std::optional<AcceptedValue<V>> prior;  // highest previously accepted, if any
+    BallotNumber             ballot;
+    NodeId                   from;
+    std::optional<AcceptedValue<V>> prior;
 };
  
 template<typename V>
@@ -27,13 +27,13 @@ template<typename V>
 struct Accepted {
     BallotNumber ballot;
     V            value;
-    NodeId       from;   // which acceptor sent this
+    NodeId       from;
 };
  
 template<typename V>
 struct Nack {
-    BallotNumber ballot;       // the ballot that was rejected
-    BallotNumber highest_seen; // highest ballot the acceptor has promised
+    BallotNumber ballot;
+    BallotNumber highest_seen;
     NodeId       from;
 };
  
