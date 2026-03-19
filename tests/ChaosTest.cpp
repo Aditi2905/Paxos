@@ -108,7 +108,17 @@ struct ChaosCluster {
     // state from storage but loses any in-memory only state.
     void restart_acceptor(size_t index) {
         NodeId id = static_cast<NodeId>(index + 1);
+
+        // Step 1: remove old acceptor from the registry
         messenger->unregister_handler(id);
+
+        // Step 2: destruct old acceptor NOW — its ~Acceptor() calls
+        // unregister_handler(id) which tries to erase an id that's
+        // already gone from the map. No-op. Safe.
+        acceptors[index] = nullptr;
+
+        // Step 3: create and register fresh acceptor — no old destructor
+        // can fire after this point to clobber the registration
         acceptors[index] = Acceptor<V>::create(id, messenger, storages[index]);
     }
 };
