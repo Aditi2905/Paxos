@@ -17,13 +17,27 @@ public:
 
     // ── Registry ──────────────────────────────────────────────────────
     virtual void register_handler(std::shared_ptr<IMessageHandler<V>> handler) {
-        std::unique_lock lock(registry_mu_);
-        handlers_[handler->node_id()] = std::move(handler);
+        std::shared_ptr<IMessageHandler<V>> old;
+        {
+            std::unique_lock lock(registry_mu_);
+            auto& slot = handlers_[handler->node_id()];
+            old = std::move(slot);   // save displaced entry
+            slot = std::move(handler);
+        }  // lock released here, old destructs safely after
     }
 
     virtual void unregister_handler(NodeId id) {
-        std::unique_lock lock(registry_mu_);
-        handlers_.erase(id);
+        std::shared_ptr<IMessageHandler<V>> to_destroy;
+        {
+            std::unique_lock lock(registry_mu_);
+            auto it = handlers_.find(id);
+            if (it != handlers_.end()) {
+                to_destroy = std::move(it->second);  // pull out first
+                handlers_.erase(it);
+            }
+        }  // lock released here
+        // to_destroy destructs here — if it calls unregister_handler(1) again,
+        // id=1 is already gone from the map, so it's a no-op. No lock conflict.
     }
 
     // ── Routing ───────────────────────────────────────────────────────
@@ -90,10 +104,13 @@ private:
     std::unordered_map<NodeId, std::shared_ptr<IMessageHandler<V>>> handlers_;
 
     void do_deliver(NodeId to, Message<V> msg) {
-        std::shared_lock lock(registry_mu_);
-        auto it = handlers_.find(to);
-        if (it != handlers_.end())
-            it->second->receive(std::move(msg));
-        // Unknown NodeId — silently discard (handler may have unregistered)
+        std::shared_ptr<IMessageHandler<V>> handler;
+        {
+            std::shared_lock lock(registry_mu_);
+            auto it = handlers_.find(to);
+            if (it == handlers_.end()) return;
+            handler = it->second;   // copy the shared_ptr
+        }                           // lock released here
+        handler->receive(std::move(msg));  // called with no lock held
     }
 };

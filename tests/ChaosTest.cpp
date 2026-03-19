@@ -319,7 +319,9 @@ TEST_F(ChaosTwoProposers, NoPriorValueViolationUnderContention) {
         .accepted = AcceptedValue<std::string>{ prior_ballot, "prior" }
     };
     c.storages[0]->save(prior_state);
+    c.storages[1]->save(prior_state);
     c.restart_acceptor(0);
+    c.restart_acceptor(1);
 
     c.proposers[0]->propose("new-A");
     c.proposers[1]->propose("new-B");
@@ -364,11 +366,13 @@ TEST_F(ChaosCrashRecovery, AcceptorCrashAfterAcceptingStillReachesConsensus) {
 
     // Pre-populate storage as if acceptor 1 already accepted a value
     BallotNumber b{ 1, 201 };
-    c.storages[0]->save({
-        .promised = b,
-        .accepted = AcceptedValue<V>{ b, "accepted-before-crash" }
-    });
+    AcceptorState<V> prior{ .promised = b,
+                        .accepted = AcceptedValue<V>{ b, "accepted-before-crash" } };
+    // Pre-populate MAJORITY — 2 of 3
+    c.storages[0]->save(prior);
+    c.storages[1]->save(prior);
     c.restart_acceptor(0);
+    c.restart_acceptor(1);   // ← add this line
 
     c.proposers[0]->propose("new-value");
 

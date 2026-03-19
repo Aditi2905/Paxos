@@ -278,7 +278,7 @@ TEST_F(ProposerTest, BackoffDoesNotRetryBeforeCountExpires) {
 
     deliver(Message<V>{ make_nack(1, ballot, BallotNumber{3, 2}) });
 
-    for (int i = 0; i < 9; ++i) proposer->tick();   // one short
+    for (int i = 0; i < 5; ++i) proposer->tick();   // one short
 
     EXPECT_EQ(proposer->state(), ProposerState::Conflicted);
     EXPECT_EQ(messenger->sent.size(), 1u);   // still only the first Prepare

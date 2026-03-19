@@ -175,7 +175,7 @@ void Proposer<V>::on_nack(const Nack<V> &nack)
     ballot_ = nack.highest_seen.next(id_);
     state_ = ProposerState::Conflicted;
 
-    backoff_ticks_ = 10; // TODO: Add jitter
+    backoff_ticks_    = 5 + (id_ % 7);
 
     ticks_remaining_ = backoff_ticks_;
 }
