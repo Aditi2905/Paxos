@@ -26,18 +26,15 @@ public:
 
     ~Proposer();
 
-    // IMessageHandler
     NodeId node_id() const override { return id_; }
     void receive(Message<V> msg) override;
 
-    // Application API
     void propose(V value);
 
     // Called by the host on a timer tick.
     // Drives backoff retry after Conflicted state.
     void tick();
 
-    // Current state — useful for testing and diagnostics.
     ProposerState state() const { return state_; }
 
 private:
@@ -46,34 +43,28 @@ private:
              std::shared_ptr<Messenger<V>> messenger,
              std::shared_ptr<IQuorum> quorum);
     
-    // Phase drivers
     void start_phase1();
     void start_phase2(V value_to_use);
 
-    // Message handlers (called from receive() via std::visit)
     void on_promise(const Promise<V> &);
     void on_nack(const Nack<V> &);
 
-    // Identity & cluster
     NodeId id_;
     size_t cluster_size_;
 
-    // Protocol state
     BallotNumber ballot_; // current proposal ballot
     ProposerState state_ = ProposerState::Idle;
     V client_value_;                                // value from propose()
-    std::optional<AcceptedValue<V>> highest_prior_; // tracks Phase 1 constraint
-    std::vector<Promise<V>> promises_;              // promises collected so far
+    std::optional<AcceptedValue<V>> highest_prior_;
+    std::vector<Promise<V>> promises_;
     std::unordered_set<NodeId> seen_promises_;
 
-    // Backoff
     uint32_t ticks_remaining_ = 0;
     uint32_t backoff_ticks_ = 0;
 
     uint32_t phase_timeout_ticks_    = 0;
     uint32_t phase_timeout_limit_    = 20;  // configurable
 
-    // Dependencies
     std::shared_ptr<Messenger<V>> messenger_;
     std::shared_ptr<IQuorum> quorum_;
 };
@@ -143,7 +134,7 @@ void Proposer<V>::on_promise(const Promise<V> &promise)
         if (!highest_prior_.has_value() ||
             prior_value.ballot > highest_prior_.value().ballot)
         {
-            highest_prior_ = prior_value; // store AcceptedValue<V>, not just ballot
+            highest_prior_ = prior_value;
         }
     }
 
