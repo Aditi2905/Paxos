@@ -225,6 +225,3 @@ int main() {
     return 0;
 }
 ```
-
-## Maintainer
-* Rishabh Agarwal
